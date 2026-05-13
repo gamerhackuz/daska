@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Kanban</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f0f2f5; min-height: 100vh; padding: 20px; }
+        h1 { text-align: center; color: #333; margin-bottom: 20px; }
+        .add-form { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; }
+        .add-form input { padding: 10px; border: 2px solid #ddd; border-radius: 8px; width: 250px; outline: none; }
+        .add-form input:focus { border-color: #4361ee; }
+        .add-form button { padding: 10px 15px; background: #4361ee; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .column { background: #e9ecef; padding: 15px; border-radius: 12px; min-height: 300px; }
+        .col-title { text-align: center; margin-bottom: 15px; font-weight: bold; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+        .card { background: white; padding: 12px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: relative; }
+        .card p { margin-bottom: 8px; color: #333; font-size: 14px; }
+        .btns { display: flex; gap: 5px; }
+        .btns button { padding: 5px 8px; font-size: 12px; border: none; border-radius: 4px; cursor: pointer; color: white; }
+        .btn-left { background: #6c757d; }
+        .btn-right { background: #28a745; }
+        .btn-del { background: #dc3545; margin-left: auto; }
+        .btns button:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <h1>📋 Mini Kanban Doska</h1>
+    <div class="add-form">
+        <input type="text" id="taskInput" placeholder="Yangi vazifa yozing...">
+        <button onclick="addTask()">➕ Qo'shish</button>
+    </div>
+    <div class="board">
+        <div class="column" id="col-todo">
+            <div class="col-title">📥 Bajarilishi kerak</div>
+            <div id="todo"></div>
+        </div>
+        <div class="column" id="col-progress">
+            <div class="col-title">🔄 Jarayonda</div>
+            <div id="progress"></div>
+        </div>
+        <div class="column" id="col-done">
+            <div class="col-title">✅ Tugallangan</div>
+            <div id="done"></div>
+        </div>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('kanban')) || [];
+
+        function render() {
+            document.getElementById('todo').innerHTML = '';
+            document.getElementById('progress').innerHTML = '';
+            document.getElementById('done').innerHTML = '';
+
+            tasks.forEach((t, i) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <p>${t.text}</p>
+                    <div class="btns">
+                        <button class="btn-left" onclick="moveTask(${i}, -1)" ${t.status === 'todo' ? 'disabled' : ''}>⬅️</button>
+                        <button class="btn-right" onclick="moveTask(${i}, 1)" ${t.status === 'done' ? 'disabled' : ''}>➡️</button>
+                        <button class="btn-del" onclick="deleteTask(${i})">🗑</button>
+                    </div>
+                `;
+                document.getElementById(t.status).appendChild(card);
+            });
+            save();
+        }
+
+        function addTask() {
+            const text = document.getElementById('taskInput').value.trim();
+            if (!text) return;
+            tasks.push({ text, status: 'todo' });
+            document.getElementById('taskInput').value = '';
+            render();
+        }
+
+        function moveTask(i, dir) {
+            const order = ['todo', 'progress', 'done'];
+            const cur = order.indexOf(tasks[i].status);
+            if (dir === 1 && cur < 2) tasks[i].status = order[cur + 1];
+            if (dir === -1 && cur > 0) tasks[i].status = order[cur - 1];
+            render();
+        }
+
+        function deleteTask(i) {
+            tasks.splice(i, 1);
+            render();
+        }
+
+        function save() { localStorage.setItem('kanban', JSON.stringify(tasks)); }
+
+        document.getElementById('taskInput').addEventListener('keypress', e => { if(e.key==='Enter') addTask(); });
+        render();
+    </script>
+</body>
+</html>
